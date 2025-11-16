@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PR Review Agent - AI-Powered Code Review Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.0/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #cbd5e1;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .header-badge {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #6366f1;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .status-card h2 {
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .status-item {
+            padding: 25px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1, #8b5cf6);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .status-item.healthy {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-color: var(--success);
+        }
+
+        .status-item.healthy::before {
+            background: linear-gradient(90deg, var(--success), #059669);
+            transform: scaleX(1);
+        }
+
+        .status-item.unhealthy {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-color: var(--danger);
+        }
+
+        .status-item.unhealthy::before {
+            background: linear-gradient(90deg, var(--danger), #dc2626);
+            transform: scaleX(1);
+        }
+
+        .status-icon {
+            font-size: 2.5em;
+            margin-bottom: 12px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .form-card h2 {
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1e293b;
+            font-size: 0.95em;
+        }
+
+        input[type="text"], input[type="url"], select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+
+        input[type="text"]:focus, input[type="url"]:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        input::placeholder {
+            color: #94a3b8;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-group:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--border);
+            color: #1e293b;
+            margin-left: 12px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #cbd5e1;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .spinner {
+            border: 4px solid rgba(99, 102, 241, 0.2);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-top: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .result-header h2 {
+            font-size: 1.8em;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .issue-badge {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.95em;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .pr-metadata {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 2px solid var(--border);
+        }
+
+        .pr-metadata h3 {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .metadata-item {
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .metadata-label {
+            font-size: 0.85em;
+            color: #64748b;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metadata-value {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.1em;
+        }
+
+        .issues-list {
+            margin-top: 30px;
+        }
+
+        .issues-list h3 {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .issue-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 6px solid var(--primary);
+            padding: 25px;
+            margin-bottom: 18px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .issue-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .issue-item.critical {
+            border-left-color: var(--danger);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(239, 68, 68, 0.02) 100%);
+        }
+
+        .issue-item.high {
+            border-left-color: #f97316;
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.05) 0%, rgba(249, 115, 22, 0.02) 100%);
+        }
+
+        .issue-item.medium {
+            border-left-color: var(--warning);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%);
+        }
+
+        .issue-item.low {
+            border-left-color: var(--success);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%);
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+
+        .issue-title {
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 1.15em;
+        }
+
+        .severity-badge {
+            padding: 6px 14px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .severity-critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .severity-high {
+            background: rgba(249, 115, 22, 0.2);
+            color: #f97316;
+        }
+
+        .severity-medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .severity-low {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .issue-details {
+            margin-top: 15px;
+        }
+
+        .issue-file {
+            color: var(--primary);
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: inline-block;
+        }
+
+        .issue-description {
+            color: #475569;
+            margin-bottom: 15px;
+            line-height: 1.7;
+            font-size: 0.95em;
+        }
+
+        .issue-suggestion {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%);
+            padding: 18px;
+            border-radius: 10px;
+            border: 2px solid rgba(16, 185, 129, 0.2);
+            margin-top: 15px;
+        }
+
+        .suggestion-label {
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .code-example {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 18px;
+            border-radius: 10px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            margin-top: 15px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+            color: var(--danger);
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            margin-top: 20px;
+        }
+
+        .error-message h3 {
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .reviews-list {
+            margin-top: 25px;
+        }
+
+        .review-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid var(--border);
+        }
+
+        .review-item:hover {
+            background: white;
+            transform: translateX(5px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+        }
+
+        .review-info {
+            flex: 1;
+        }
+
+        .review-title {
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+
+        .review-meta {
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 15px;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            color: #64748b;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -17px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+        }
+
+        /* Markdown content styles */
+        .markdown-content {
+            line-height: 1.9;
+            color: #475569;
+        }
+
+        .markdown-content h1 {
+            color: var(--primary);
+            font-size: 2.2em;
+            margin: 35px 0 25px 0;
+            padding-bottom: 15px;
+            border-bottom: 4px solid var(--primary);
+            font-weight: 800;
+        }
+
+        .markdown-content h2 {
+            color: var(--secondary);
+            font-size: 1.8em;
+            margin: 30px 0 18px 0;
+            padding-bottom: 10px;
+            border-bottom: 3px solid rgba(139, 92, 246, 0.3);
+            font-weight: 700;
+        }
+
+        .markdown-content h3 {
+            color: #1e293b;
+            font-size: 1.4em;
+            margin: 25px 0 12px 0;
+            font-weight: 700;
+        }
+
+        .markdown-content h4 {
+            color: #475569;
+            font-size: 1.15em;
+            margin: 18px 0 12px 0;
+            font-weight: 600;
+        }
+
+        .markdown-content code {
+            background: rgba(99, 102, 241, 0.1);
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .markdown-content pre {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            border-left: 5px solid var(--primary);
+            margin: 20px 0;
+        }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+            color: #e2e8f0;
+            font-weight: 400;
+        }
+
+        .markdown-content ul, .markdown-content ol {
+            margin: 18px 0;
+            padding-left: 35px;
+        }
+
+        .markdown-content li {
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+
+        .markdown-content blockquote {
+            border-left: 5px solid var(--primary);
+            padding-left: 20px;
+            color: #64748b;
+            margin: 20px 0;
+            font-style: italic;
+            font-size: 1.05em;
+        }
+
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .markdown-content table th,
+        .markdown-content table td {
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            text-align: left;
+        }
+
+        .markdown-content table th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            font-weight: 700;
+        }
+
+        .markdown-content table tr:nth-child(even) {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .markdown-content hr {
+            border: none;
+            border-top: 3px solid var(--border);
+            margin: 35px 0;
+        }
+
+        .markdown-content strong {
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .markdown-content a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(99, 102, 241, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .markdown-content a:hover {
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 PR Reviewer</h1>
+            <p>Automated GitHub Pull Request Analysis Dashboard</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="form-card">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('analyze')">Analyze PR</button>
+                <button class="tab-btn" onclick="switchTab('history')">Review History</button>
+            </div>
+
+            <!-- Analyze Tab -->
+            <div id="analyzeTab" class="tab-content active">
+                <h2>Analyze New Pull Request</h2>
+                <form id="reviewForm">
+                    <div class="form-group">
+                        <label for="prUrl">GitHub PR URL *</label>
+                        <input 
+                            type="url" 
+                            id="prUrl" 
+                            name="prUrl" 
+                            placeholder="https://github.com/owner/repo/pull/123"
+                            required
+                        >
+                        <small style="color: #666; font-size: 0.9em; margin-top: 5px; display: block;">
+                            Example: https://github.com/facebook/react/pull/35148
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="examplePRs">Or try an example:</label>
+                        <select id="examplePRs" onchange="loadExamplePR()" style="width: 100%; padding: 12px; border: 2px solid #e1e4e8; border-radius: 8px; font-size: 1em; cursor: pointer;">
+                            <option value="">-- Select an example PR --</option>
+                            <option value="https://github.com/facebook/react/pull/35148">React: Compiler snap pattern matching</option>
+                            <option value="https://github.com/facebook/react/pull/35147">React: Compiler setState improvements</option>
+                            <option value="https://github.com/facebook/react/pull/35146">React: Control dominators</option>
+                            <option value="https://github.com/kuokiii/tapnex-v15/pull/1">Your Repository (create a PR first)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="postToGithub" name="postToGithub" checked>
+                            <label for="postToGithub" style="margin: 0;">Post review comments to GitHub</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        🚀 Analyze Pull Request
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="clearResults()">
+                        Clear Results
+                    </button>
+                </form>
+
+                <div id="loading" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Analyzing pull request... This may take a minute.</p>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="historyTab" class="tab-content">
+                <h2>Review History</h2>
+                <button class="btn btn-primary" onclick="loadReviews()">🔄 Refresh</button>
+                <div id="reviewsList" class="reviews-list"></div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultCard" class="result-card">
+            <!-- Results will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+
+        // Load example PR into input field
+        function loadExamplePR() {
+            const select = document.getElementById('examplePRs');
+            const prUrlInput = document.getElementById('prUrl');
+            if (select.value) {
+                prUrlInput.value = select.value;
+                prUrlInput.focus();
+            }
+        }
+
+        // Check system health
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/health`);
+                const data = await response.json();
+                
+                const statusGrid = document.getElementById('statusGrid');
+                statusGrid.innerHTML = `
+                    <div class="status-item ${data.status === 'healthy' ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.status === 'healthy' ? '✅' : '❌'}</div>
+                        <div><strong>Overall</strong></div>
+                        <div>${data.status}</div>
+                    </div>
+                    <div class="status-item ${data.github_connected ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.github_connected ? '✅' : '❌'}</div>
+                        <div><strong>GitHub</strong></div>
+                        <div>${data.github_connected ? 'Connected' : 'Disconnected'}</div>
+                    </div>
+                    <div class="status-item ${data.lyzr_configured ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.lyzr_configured ? '✅' : '❌'}</div>
+                        <div><strong>Lyzr AI</strong></div>
+                        <div>${data.lyzr_configured ? 'Configured' : 'Not Configured'}</div>
+                    </div>
+                    <div class="status-item ${data.database_connected ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.database_connected ? '✅' : '❌'}</div>
+                        <div><strong>Database</strong></div>
+                        <div>${data.database_connected ? 'Connected' : 'Disconnected'}</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Health check failed:', error);
+                document.getElementById('statusGrid').innerHTML = `
+                    <div class="status-item unhealthy">
+                        <div class="status-icon">❌</div>
+                        <div><strong>Error</strong></div>
+                        <div>Cannot connect to server</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Check system health
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/health`);
+                const data = await response.json();
+                
+                const statusGrid = document.getElementById('statusGrid');
+                statusGrid.innerHTML = `
+                    <div class="status-item ${data.status === 'healthy' ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.status === 'healthy' ? '✅' : '❌'}</div>
+                        <div><strong>Overall</strong></div>
+                        <div>${data.status}</div>
+                    </div>
+                    <div class="status-item ${data.github_connected ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.github_connected ? '✅' : '❌'}</div>
+                        <div><strong>GitHub</strong></div>
+                        <div>${data.github_connected ? 'Connected' : 'Disconnected'}</div>
+                    </div>
+                    <div class="status-item ${data.lyzr_configured ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.lyzr_configured ? '✅' : '❌'}</div>
+                        <div><strong>Lyzr AI</strong></div>
+                        <div>${data.lyzr_configured ? 'Configured' : 'Not Configured'}</div>
+                    </div>
+                    <div class="status-item ${data.database_connected ? 'healthy' : 'unhealthy'}">
+                        <div class="status-icon">${data.database_connected ? '✅' : '❌'}</div>
+                        <div><strong>Database</strong></div>
+                        <div>${data.database_connected ? 'Connected' : 'Disconnected'}</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Health check failed:', error);
+                document.getElementById('statusGrid').innerHTML = `
+                    <div class="status-item unhealthy">
+                        <div class="status-icon">❌</div>
+                        <div><strong>Error</strong></div>
+                        <div>Cannot connect to server</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const prUrl = document.getElementById('prUrl').value;
+            const postToGithub = document.getElementById('postToGithub').checked;
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const resultCard = document.getElementById('resultCard');
+            
+            // Show loading
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            resultCard.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/reviews/analyze`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        pr_url: prUrl,
+                        post_to_github: postToGithub
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    displayError(data.detail || 'Analysis failed');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                displayError('Network error. Please check if the server is running.');
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        // Display results
+        function displayResults(data) {
+            const resultCard = document.getElementById('resultCard');
+            
+            // Check if response is in markdown format
+            if (data.markdown_format || (data.summary && data.summary.includes('# 📊'))) {
+                // Render markdown
+                const markdownHtml = marked.parse(data.summary);
+                resultCard.innerHTML = `
+                    <div class="success-header">
+                        <h2>✅ PR Analysis Complete</h2>
+                        ${data.total_issues > 0 ? `<span class="issue-badge badge-warning">⚠️ ${data.total_issues} Issues Found</span>` : `<span class="issue-badge badge-success">✅ No Issues</span>`}
+                    </div>
+                    <div class="markdown-content">
+                        ${markdownHtml}
+                    </div>
+                    <div style="margin-top: 30px; padding: 20px; background: #e7f3ff; border-radius: 8px; border-left: 4px solid #667eea;">
+                        <strong>Review ID:</strong> ${data.review_id} | 
+                        <strong>Status:</strong> ${data.status} | 
+                        <strong>PR:</strong> <a href="${data.pr_url}" target="_blank">${data.pr_url}</a>
+                    </div>
+                `;
+                resultCard.classList.add('show');
+                return;
+            }
+            
+            // Legacy JSON format rendering
+            const issueCountBadge = data.total_issues === 0 
+                ? `<span class="issue-badge badge-success">✅ No Issues</span>`
+                : data.total_issues < 5
+                ? `<span class="issue-badge badge-warning">⚠️ ${data.total_issues} Issues</span>`
+                : `<span class="issue-badge badge-danger">🔴 ${data.total_issues} Issues</span>`;
+            
+            let issuesHtml = '';
+            if (data.issues && data.issues.length > 0) {
+                issuesHtml = data.issues.map(issue => {
+                    const severityClass = issue.severity.toLowerCase();
+                    return `
+                        <div class="issue-item ${severityClass}">
+                            <div class="issue-header">
+                                <div class="issue-title">${issue.category || 'General'}</div>
+                                <span class="severity-badge severity-${severityClass}">${issue.severity}</span>
+                            </div>
+                            <div class="issue-details">
+                                ${issue.file ? `<div class="issue-file">📄 ${issue.file}${issue.line ? `:${issue.line}` : ''}</div>` : ''}
+                                <div class="issue-description">${issue.issue}</div>
+                                ${issue.suggestion ? `
+                                    <div class="issue-suggestion">
+                                        <div class="suggestion-label">💡 Suggestion:</div>
+                                        <div>${issue.suggestion}</div>
+                                    </div>
+                                ` : ''}
+                                ${issue.code_example ? `
+                                    <div class="code-example">${escapeHtml(issue.code_example)}</div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                issuesHtml = '<div class="issue-item"><p>✅ No issues found! The code looks good.</p></div>';
+            }
+            
+            resultCard.innerHTML = `
+                <div class="result-header">
+                    <h2 class="result-title">Review Results</h2>
+                    ${issueCountBadge}
+                </div>
+                
+                ${data.pr_metadata ? `
+                    <div class="pr-metadata">
+                        <h3 style="margin-bottom: 15px;">Pull Request Information</h3>
+                        <div class="metadata-grid">
+                            <div class="metadata-item">
+                                <span class="metadata-label">Title</span>
+                                <span class="metadata-value">${data.pr_metadata.title}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Author</span>
+                                <span class="metadata-value">${data.pr_metadata.author}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">PR Number</span>
+                                <span class="metadata-value">#${data.pr_metadata.number}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Files Changed</span>
+                                <span class="metadata-value">${data.pr_metadata.changed_files}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Additions</span>
+                                <span class="metadata-value" style="color: #28a745;">+${data.pr_metadata.additions}</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">Deletions</span>
+                                <span class="metadata-value" style="color: #dc3545;">-${data.pr_metadata.deletions}</span>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${data.summary ? `
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 10px;">📝 Summary</h3>
+                        <p style="line-height: 1.6; color: #555;">${data.summary}</p>
+                    </div>
+                ` : ''}
+                
+                <div class="issues-list">
+                    <h3 style="margin-bottom: 15px;">🔍 Detailed Issues</h3>
+                    ${issuesHtml}
+                </div>
+                
+                ${data.positive_feedback ? `
+                    <div style="background: #d4edda; padding: 20px; border-radius: 10px; margin-top: 20px; border-left: 4px solid #28a745;">
+                        <h3 style="margin-bottom: 10px; color: #155724;">✨ Positive Feedback</h3>
+                        <p style="color: #155724; line-height: 1.6;">${data.positive_feedback}</p>
+                    </div>
+                ` : ''}
+                
+                <div style="margin-top: 20px; padding: 15px; background: #e7f3ff; border-radius: 8px; border-left: 4px solid #667eea;">
+                    <strong>Review ID:</strong> ${data.review_id} | 
+                    <strong>Status:</strong> ${data.status} | 
+                    <strong>URL:</strong> <a href="${data.pr_url}" target="_blank" style="color: #667eea;">${data.pr_url}</a>
+                </div>
+            `;
+            
+            resultCard.classList.add('show');
+        }
+
+        // Display error
+        function displayError(message) {
+            const resultCard = document.getElementById('resultCard');
+            
+            // Check if it's a URL format error
+            const isUrlError = message.includes('Invalid GitHub PR URL format');
+            
+            let helpText = '';
+            if (isUrlError) {
+                helpText = `
+                    <div style="margin-top: 15px; padding: 15px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+                        <strong>💡 Tip:</strong> Make sure your URL includes the full path with the PR number.<br><br>
+                        <strong>✅ Correct format:</strong><br>
+                        • https://github.com/facebook/react/pull/35148<br>
+                        • https://github.com/owner/repo/pull/123<br><br>
+                        <strong>❌ Incorrect:</strong><br>
+                        • https://github.com/facebook/react (missing /pull/number)<br>
+                        • https://github.com/owner/repo/pulls (plural 'pulls')<br><br>
+                        <strong>Try these examples:</strong><br>
+                        <button onclick="document.getElementById('prUrl').value='https://github.com/facebook/react/pull/35148'; document.getElementById('examplePRs').selectedIndex=0;" style="margin-top: 10px; padding: 8px 15px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            Use React PR Example
+                        </button>
+                    </div>
+                `;
+            }
+            
+            resultCard.innerHTML = `
+                <div class="error-message">
+                    <h3 style="margin-bottom: 10px;">❌ Error</h3>
+                    <p>${message}</p>
+                    ${helpText}
+                </div>
+            `;
+            resultCard.classList.add('show');
+        }
+
+        // Clear results
+        function clearResults() {
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('prUrl').value = '';
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            const tabs = ['analyze', 'history'];
+            tabs.forEach(t => {
+                document.getElementById(`${t}Tab`).classList.remove('active');
+                document.querySelector(`button[onclick="switchTab('${t}')"]`).classList.remove('active');
+            });
+            
+            document.getElementById(`${tab}Tab`).classList.add('active');
+            document.querySelector(`button[onclick="switchTab('${tab}')"]`).classList.add('active');
+            
+            if (tab === 'history') {
+                loadReviews();
+            }
+        }
+
+        // Load review history
+        async function loadReviews() {
+            const reviewsList = document.getElementById('reviewsList');
+            reviewsList.innerHTML = '<div class="loading">Loading reviews...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/reviews`);
+                const data = await response.json();
+                
+                if (data.reviews && data.reviews.length > 0) {
+                    reviewsList.innerHTML = data.reviews.map(review => `
+                        <div class="review-item" onclick="loadReviewDetails(${review.id})">
+                            <div class="review-info">
+                                <div class="review-title">${review.pr_title || 'PR #' + review.pr_number}</div>
+                                <div class="review-meta">
+                                    ${review.repository} | 
+                                    ${review.total_issues} issues | 
+                                    ${new Date(review.created_at).toLocaleString()}
+                                </div>
+                            </div>
+                            <div>
+                                <span class="issue-badge ${review.total_issues === 0 ? 'badge-success' : review.total_issues < 5 ? 'badge-warning' : 'badge-danger'}">
+                                    ${review.total_issues} issues
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    reviewsList.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">No reviews yet. Analyze your first PR!</p>';
+                }
+            } catch (error) {
+                console.error('Error loading reviews:', error);
+                reviewsList.innerHTML = '<div class="error-message">Failed to load reviews</div>';
+            }
+        }
+
+        // Load review details
+        async function loadReviewDetails(reviewId) {
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/reviews/${reviewId}`);
+                const data = await response.json();
+                
+                switchTab('analyze');
+                displayResults(data);
+            } catch (error) {
+                console.error('Error loading review details:', error);
+            }
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
